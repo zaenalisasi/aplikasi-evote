@@ -45,15 +45,21 @@ class Papan {
 class Api {
   static bool get demo => AppConfig.apiUrl.isEmpty || AppConfig.apiUrl.contains('GANTI_DENGAN');
 
+  /// Event pilihan pengunjung dari link, mis. https://situs/?event=E4
+  static final String eventPilihan = Uri.base.queryParameters['event'] ?? '';
+
+  /// Prioritas: event milik akun yang login > event dari link > AppConfig.eventId.
+  static String get _ev =>
+      Sesi.eventId.isNotEmpty ? Sesi.eventId : (eventPilihan.isNotEmpty ? eventPilihan : AppConfig.eventId);
+
   static Future<dynamic> _get(String action, [Map<String, String> q = const {}]) async {
-  final ev = Sesi.eventId.isNotEmpty ? Sesi.eventId : AppConfig.eventId;
-  final uri = Uri.parse(AppConfig.apiUrl).replace(queryParameters: {
-    'action': action,
-    if (ev.isNotEmpty) 'eventId': ev,
-    ...q,
-  });
-  return _decode(await http.get(uri).timeout(const Duration(seconds: 25)));
-}
+    final uri = Uri.parse(AppConfig.apiUrl).replace(queryParameters: {
+      'action': action,
+      if (_ev.isNotEmpty) 'eventId': _ev,
+      ...q,
+    });
+    return _decode(await http.get(uri).timeout(const Duration(seconds: 25)));
+  }
 
   static Future<dynamic> _post(String action, [Map<String, dynamic> body = const {}]) async =>
       _decode(await http
@@ -62,7 +68,7 @@ class Api {
               body: jsonEncode({
                 'action': action,
                 'token': Sesi.token,
-                'eventId': Sesi.eventId.isNotEmpty ? Sesi.eventId : AppConfig.eventId,
+                'eventId': _ev,
                 ...body,
               }))
           .timeout(const Duration(seconds: 40)));
